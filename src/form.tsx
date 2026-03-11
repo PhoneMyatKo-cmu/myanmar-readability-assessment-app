@@ -1,42 +1,10 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Result, type ReadabilityLevel, type SentenceResult } from "./result";
 
-function splitIntoSentences(text: string): string[] {
-  const parts = text
-    .split(/\r?\n/)
-    .flatMap((line) => line.split(/(?<=[။.!?])\s*/))
-    .map((sentence) => sentence.trim())
-    .filter(Boolean);
-  return parts.length > 0 ? parts : [text.trim()];
-}
-
-function simulatedScore(sentence: string, index: number): number {
-  const chars = sentence.length;
-  const words = sentence.split(/\s+/).filter(Boolean).length;
-  const complexity = chars * 0.55 + words * 1.8;
-  const seededNoise = (sentence.charCodeAt(0) + index * 7) % 11;
-  const score = Math.round(100 - complexity + seededNoise);
-  return Math.max(5, Math.min(98, score));
-}
-
-function levelFromScore(score: number): ReadabilityLevel {
-  if (score >= 75) return "Primary";
-  if (score >= 50) return "Lower Secondary";
-  return "Higher Secondary";
-}
-
-function simulateBackendResponse(input: string): SentenceResult[] {
-  const sentences = splitIntoSentences(input);
-  return sentences.map((sentence, index) => {
-    const score = simulatedScore(sentence, index);
-    return {
-      id: index + 1,
-      sentence,
-      score,
-      level: levelFromScore(score),
-    };
-  });
-}
+type PredictApiItem = {
+  text: string;
+  level: ReadabilityLevel;
+};
 
 export function QueryForm() {
   const models = ["SVM", "RandomForest", "LogisticRegression"];
@@ -45,9 +13,8 @@ export function QueryForm() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [results, setResults] = useState<SentenceResult[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const timerRef = useRef<number | null>(null);
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const input = text.trim();
 
@@ -61,14 +28,35 @@ export function QueryForm() {
     setIsAnalyzing(true);
     setResults([]);
 
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
-    }
+    try {
+      const response = await fetch("http://127.0.0.1:8000/predict", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ text: input }),
+      });
 
-    timerRef.current = window.setTimeout(() => {
-      setResults(simulateBackendResponse(input));
+      if (!response.ok) {
+        throw new Error(`Request failed with status ${response.status}`);
+      }
+
+      const data = (await response.json()) as PredictApiItem[];
+      const normalized: SentenceResult[] = data
+        .filter((item) => item && typeof item.text === "string" && typeof item.level === "string")
+        .map((item) => ({
+          text: item.text.trim(),
+          level: item.level,
+        }));
+
+      setResults(normalized);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Unknown error";
+      setError(`Could not analyze text. ${message}`);
+      setResults([]);
+    } finally {
       setIsAnalyzing(false);
-    }, 1000);
+    }
   }
 
   return (
