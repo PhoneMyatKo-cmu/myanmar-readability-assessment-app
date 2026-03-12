@@ -7,7 +7,7 @@ type PredictApiItem = {
 };
 
 export function QueryForm() {
-  const models = ["SVM", "RandomForest", "LogisticRegression"];
+  const models = ["SVM", "RandomForest", "LogisticRegression","KNN","Stacked Ensemble"];
   const [text, setText] = useState("");
   const [model, setModel] = useState(models[0]);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -34,7 +34,7 @@ export function QueryForm() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ text: input }),
+        body: JSON.stringify({ text: input, model }),
       });
 
       if (!response.ok) {

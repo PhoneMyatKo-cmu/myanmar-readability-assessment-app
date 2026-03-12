@@ -36,10 +36,13 @@ export function Result({ isAnalyzing, model, results }: ResultProps) {
       </div>
 
       {isAnalyzing ? (
-        <div className="space-y-3">
-          <p className="text-sm text-[#596576]">Analyzing readability...</p>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[#efe8dc]">
-            <div className="h-full w-1/3 animate-pulse rounded-full bg-[#0c6b58]" />
+        <div>
+          <div className="flex items-center gap-3">
+            <span
+              className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-[#c6bba7] border-t-[#0c6b58]"
+              aria-hidden="true"
+            />
+            <p className="m-0 text-sm text-[#596576]">Analyzing readability...</p>
           </div>
         </div>
       ) : (
